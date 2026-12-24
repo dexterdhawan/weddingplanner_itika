@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { BookingDraftPrefill, PageRoute } from './types';
+import { needsEmailVerification } from './utils/authHelpers';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicFooter, PublicHeader } from './components/PublicChrome';
 import { HomeView } from './components/HomeView';
@@ -14,7 +15,9 @@ import { PlannerShell } from './components/planner/PlannerShell';
 
 export default function App() {
   const [route, setRoute] = useState<PageRoute>('home');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [user, setUser] = useState<User | null>(null);
+  const [authRevision, setAuthRevision] = useState(0);
   const [authReady, setAuthReady] = useState(false);
   const [bookingPrefill, setBookingPrefill] = useState<BookingDraftPrefill | undefined>(undefined);
   const [toast, setToast] = useState<string>('');
@@ -39,25 +42,67 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openAuth = (mode: 'login' | 'signup') => {
+    setAuthMode(mode);
+    navigate('auth');
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    notify('You have been logged out.');
+    navigate('home');
+  };
+
+  const refreshAuthUser = async () => {
+    if (auth.currentUser) {
+      await auth.currentUser.reload();
+      setUser(auth.currentUser);
+      setAuthRevision((prev) => prev + 1);
+    }
+  };
+
   const startBooking = (prefill?: BookingDraftPrefill) => {
     setBookingPrefill(prefill);
     navigate('book');
   };
 
+  const headerUser = user
+    ? {
+        displayName: user.displayName,
+        email: user.email,
+        emailVerified: user.emailVerified,
+      }
+    : null;
+
+  const requiresVerification = needsEmailVerification(user);
   const showPlanner = route === 'planner';
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#241418]">
+      <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#241418]" data-auth-rev={authRevision}>
         {showPlanner ? (
           !authReady ? (
             <div className="min-h-screen flex items-center justify-center text-sm text-[#665156]">
               Loading workspace...
             </div>
-          ) : !user ? (
+          ) : !user || requiresVerification ? (
             <>
-              <PublicHeader route="auth" isAuthenticated={false} onNavigate={navigate} />
-              <AuthView onSuccess={() => navigate('planner')} onNavigate={navigate} />
+              <PublicHeader
+                route="auth"
+                isAuthenticated={Boolean(user)}
+                user={headerUser}
+                onNavigate={navigate}
+                onOpenAuth={openAuth}
+                onLogout={handleLogout}
+              />
+              <AuthView
+                initialMode={authMode}
+                user={user}
+                onSuccess={() => navigate('planner')}
+                onNavigate={navigate}
+                onVerifiedRefresh={refreshAuthUser}
+                onNotify={notify}
+              />
               <PublicFooter onNavigate={navigate} />
             </>
           ) : (
@@ -65,12 +110,20 @@ export default function App() {
               user={user}
               onNavigate={navigate}
               onStartBooking={startBooking}
+              onLogout={handleLogout}
               onNotify={notify}
             />
           )
         ) : (
           <>
-            <PublicHeader route={route} isAuthenticated={Boolean(user)} onNavigate={navigate} />
+            <PublicHeader
+              route={route}
+              isAuthenticated={Boolean(user)}
+              user={headerUser}
+              onNavigate={navigate}
+              onOpenAuth={openAuth}
+              onLogout={handleLogout}
+            />
             <div className="flex-1">
               {route === 'home' && (
                 <HomeView
@@ -98,7 +151,14 @@ export default function App() {
               {route === 'terms' && <TermsView />}
               {route === 'privacy' && <PrivacyView />}
               {route === 'auth' && (
-                <AuthView onSuccess={() => navigate('planner')} onNavigate={navigate} />
+                <AuthView
+                  initialMode={authMode}
+                  user={user}
+                  onSuccess={() => navigate('planner')}
+                  onNavigate={navigate}
+                  onVerifiedRefresh={refreshAuthUser}
+                  onNotify={notify}
+                />
               )}
             </div>
             <PublicFooter onNavigate={navigate} />

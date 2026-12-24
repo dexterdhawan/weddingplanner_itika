@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   Wallet,
@@ -12,6 +12,8 @@ import {
   ArrowLeft,
   Menu,
   X,
+  CheckCircle2,
+  PanelLeft,
 } from 'lucide-react';
 import { User, signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
@@ -71,6 +73,7 @@ interface PlannerShellProps {
   user: User;
   onNavigate: (route: PageRoute) => void;
   onStartBooking: (prefill?: BookingDraftPrefill) => void;
+  onLogout?: () => Promise<void> | void;
   onNotify: (msg: string) => void;
 }
 
@@ -78,10 +81,13 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
   user,
   onNavigate,
   onStartBooking,
+  onLogout,
   onNotify,
 }) => {
   const [section, setSection] = useState<PlannerSection>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -153,12 +159,35 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
     ...(isAdmin ? [{ id: 'admin' as PlannerSection, label: 'Admin Panel', icon: ShieldCheck }] : []),
   ];
 
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountMenuOpen(false);
+    };
+    const onClickOutside = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
+  }, [accountMenuOpen]);
+
   const handleSelectSection = (id: PlannerSection) => {
     setSection(id);
     setSidebarOpen(false);
   };
 
   const handleSignOut = async () => {
+    setAccountMenuOpen(false);
+    if (onLogout) {
+      await onLogout();
+      return;
+    }
     await signOut(auth);
     onNavigate('home');
   };
@@ -251,15 +280,16 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-white border-b border-[#E5DAC9] px-6 flex items-center justify-between gap-4 sticky top-0 z-30 no-print">
+        <header className="h-16 bg-white border-b border-[#E5DAC9] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 no-print">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              aria-label="Open planner menu"
+              aria-label="Open planner sections"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 border border-[#E5DAC9] text-[#5C1022] cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-2 border border-[#E5DAC9] text-xs font-medium text-[#5C1022] cursor-pointer"
             >
-              <Menu className="w-4 h-4" />
+              <PanelLeft className="w-4 h-4" />
+              Sections
             </button>
             <div className="text-sm text-[#665156] truncate">
               Planner <span className="mx-1.5">/</span>{' '}
@@ -267,13 +297,85 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onStartBooking()}
-            className="px-4 py-2 bg-[#5C1022] text-white text-xs sm:text-sm font-medium hover:bg-[#460B19] whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Book Tent & Decor
-          </button>
+          <div ref={accountMenuRef} className="relative flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onStartBooking()}
+              className="hidden sm:inline-flex items-center px-4 py-2 bg-[#5C1022] text-white text-xs sm:text-sm font-medium hover:bg-[#460B19] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Book Tent & Decor
+            </button>
+
+            <button
+              type="button"
+              aria-label={accountMenuOpen ? 'Close account menu' : 'Open account menu'}
+              aria-expanded={accountMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setAccountMenuOpen((prev) => !prev)}
+              className="inline-flex items-center justify-center w-10 h-10 bg-white text-[#5C1022] border border-[#D9CBB5] hover:bg-[#F2ECE1] hover:border-[#5C1022] transition-colors cursor-pointer"
+            >
+              {accountMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
+            {accountMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Planner account menu"
+                className="absolute right-0 top-[calc(100%+0.5rem)] w-64 bg-white border border-[#D9CBB5] shadow-[0_18px_40px_-14px_rgba(36,20,24,0.28)] z-50 overflow-hidden"
+              >
+                <div className="p-4 bg-[#FAF7F2] border-b border-[#E5DAC9]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#665156] mb-1">
+                    Signed In
+                  </p>
+                  <p className="text-sm font-semibold text-[#241418] truncate">
+                    {profile?.displayName || user.email}
+                  </p>
+                  <p className="text-xs text-[#665156] truncate">{user.email}</p>
+                  {user.emailVerified && (
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs text-[#1E5631] font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Email verified
+                    </span>
+                  )}
+                </div>
+                <div className="p-2 space-y-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      onStartBooking();
+                    }}
+                    className="sm:hidden w-full text-left px-3 py-2 text-sm font-medium text-[#241418] hover:bg-[#FAF7F2] hover:text-[#5C1022] flex items-center gap-2 cursor-pointer"
+                  >
+                    <CalendarCheck className="w-4 h-4" />
+                    Book Tent & Decor
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      onNavigate('home');
+                    }}
+                    className="w-full text-left px-3 py-2 text-sm font-medium text-[#241418] hover:bg-[#FAF7F2] hover:text-[#5C1022] flex items-center gap-2 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Website
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleSignOut}
+                    className="w-full text-left px-3 py-2 text-sm font-medium text-[#A61C2E] hover:bg-[#A61C2E]/5 flex items-center gap-2 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Log Out
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </header>
 
         <main className="flex-1 p-6 lg:p-8 max-w-6xl w-full mx-auto">

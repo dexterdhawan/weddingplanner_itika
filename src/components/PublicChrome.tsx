@@ -1,13 +1,31 @@
-import React, { useEffect, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  MailWarning,
+  Menu,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { PageRoute } from '../types';
 import { BUSINESS_INFO } from '../data/catalog';
 import { GoldDivider, LotusMedallion } from './WeddingGraphics';
 
+interface HeaderUserSummary {
+  displayName?: string | null;
+  email?: string | null;
+  emailVerified?: boolean;
+}
+
 interface HeaderProps {
   route: PageRoute;
   isAuthenticated: boolean;
+  user?: HeaderUserSummary | null;
   onNavigate: (route: PageRoute) => void;
+  onOpenAuth?: (mode: 'login' | 'signup') => void;
+  onLogout?: () => Promise<void> | void;
 }
 
 const NAV_LINKS: { id: PageRoute; label: string }[] = [
@@ -18,9 +36,18 @@ const NAV_LINKS: { id: PageRoute; label: string }[] = [
   { id: 'contact', label: 'Contact' },
 ];
 
-export const PublicHeader: React.FC<HeaderProps> = ({ route, isAuthenticated, onNavigate }) => {
-  const [mobileOpen, setMobileOpen] = useState(false);
+export const PublicHeader: React.FC<HeaderProps> = ({
+  route,
+  isAuthenticated,
+  user,
+  onNavigate,
+  onOpenAuth,
+  onLogout,
+}) => {
+  const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -29,9 +56,52 @@ export const PublicHeader: React.FC<HeaderProps> = ({ route, isAuthenticated, on
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    const onClickOutside = (event: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
+  }, [menuOpen]);
+
   const handleNav = (id: PageRoute) => {
-    setMobileOpen(false);
+    setMenuOpen(false);
     onNavigate(id);
+  };
+
+  const handleAuthNav = (mode: 'login' | 'signup') => {
+    setMenuOpen(false);
+    if (onOpenAuth) {
+      onOpenAuth(mode);
+    } else {
+      onNavigate('auth');
+    }
+  };
+
+  const handleLogoutClick = async () => {
+    if (!onLogout || loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await onLogout();
+      setMenuOpen(false);
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -42,11 +112,11 @@ export const PublicHeader: React.FC<HeaderProps> = ({ route, isAuthenticated, on
           : 'bg-[#FAF7F2]/92 backdrop-blur-sm border-[#E5DAC9]'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="font-display text-2xl font-semibold tracking-tight text-[#5C1022] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#3B0815] transition-colors"
+          className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#5C1022] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#3B0815] transition-colors"
         >
           Sanam Light Tent House
         </button>
@@ -74,50 +144,147 @@ export const PublicHeader: React.FC<HeaderProps> = ({ route, isAuthenticated, on
           })}
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div ref={menuContainerRef} className="relative flex items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={() => handleNav(isAuthenticated ? 'planner' : 'auth')}
-            className="hidden md:inline-flex items-center px-5 py-2 bg-[#5C1022] text-[#FAF7F2] text-sm font-medium hover:bg-[#3B0815] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => (isAuthenticated ? handleNav('planner') : handleAuthNav('login'))}
+            className="hidden sm:inline-flex items-center px-4 py-2 bg-[#5C1022] text-[#FAF7F2] text-sm font-medium hover:bg-[#3B0815] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {isAuthenticated ? 'Open Planner' : 'Sign In'}
+            {isAuthenticated ? 'Open Planner' : 'Log In'}
           </button>
 
           <button
             type="button"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 text-[#5C1022] border border-[#E5DAC9] cursor-pointer"
+            aria-label={menuOpen ? 'Close menu and account options' : 'Open menu and account options'}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="inline-flex items-center justify-center w-10 h-10 bg-white text-[#5C1022] border border-[#D9CBB5] hover:bg-[#F2ECE1] hover:border-[#5C1022] transition-colors cursor-pointer"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              aria-label="Account and navigation menu"
+              className="absolute right-0 top-[calc(100%+0.5rem)] w-72 bg-white border border-[#D9CBB5] shadow-[0_18px_40px_-14px_rgba(36,20,24,0.28)] z-50 overflow-hidden"
+            >
+              {/* Prominent Account Section */}
+              <div className="p-4 bg-[#FAF7F2] border-b border-[#E5DAC9]">
+                {isAuthenticated ? (
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#665156] mb-1">
+                        Signed In
+                      </p>
+                      <p className="text-sm font-semibold text-[#241418] truncate">
+                        {user?.displayName || user?.email || 'Wedding Account'}
+                      </p>
+                      {user?.email && (
+                        <p className="text-xs text-[#665156] truncate">{user.email}</p>
+                      )}
+                      <div className="mt-2 inline-flex items-center gap-1.5 text-xs">
+                        {user?.emailVerified ? (
+                          <span className="inline-flex items-center gap-1 text-[#1E5631] font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Email verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[#9A5B13] font-medium">
+                            <MailWarning className="w-3.5 h-3.5" />
+                            Email verification pending
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleNav('planner')}
+                        className="w-full py-2 px-3 bg-[#5C1022] text-white text-sm font-medium hover:bg-[#3B0815] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <LayoutDashboard className="w-4 h-4" />
+                        {user?.emailVerified === false ? 'Verify Email & Open Planner' : 'Open Wedding Planner'}
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={loggingOut}
+                        onClick={handleLogoutClick}
+                        className="w-full py-2 px-3 border border-[#A61C2E]/40 bg-white text-[#A61C2E] text-sm font-medium hover:bg-[#A61C2E]/5 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        {loggingOut ? 'Logging out...' : 'Log Out'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#665156]">
+                      Your Account
+                    </p>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleAuthNav('login')}
+                      className="w-full py-2 px-3 bg-[#5C1022] text-white text-sm font-medium hover:bg-[#3B0815] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      Log In
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleAuthNav('signup')}
+                      className="w-full py-2 px-3 border border-[#5C1022]/35 bg-white text-[#5C1022] text-sm font-medium hover:bg-[#5C1022]/5 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      Create Account
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Navigation Section */}
+              <div className="py-2 px-2">
+                <p className="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#665156]">
+                  Explore
+                </p>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleNav('home')}
+                  className={`w-full text-left px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                    route === 'home'
+                      ? 'bg-[#F2ECE1] text-[#5C1022]'
+                      : 'text-[#241418] hover:bg-[#FAF7F2] hover:text-[#5C1022]'
+                  }`}
+                >
+                  Home
+                </button>
+                {NAV_LINKS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleNav(item.id)}
+                    className={`w-full text-left px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                      route === item.id
+                        ? 'bg-[#F2ECE1] text-[#5C1022]'
+                        : 'text-[#241418] hover:bg-[#FAF7F2] hover:text-[#5C1022]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
-
-      {mobileOpen && (
-        <div className="md:hidden border-t border-[#E5DAC9] bg-[#FAF7F2] px-6 py-4 flex flex-col gap-1">
-          {NAV_LINKS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNav(item.id)}
-              className={`text-left py-2.5 text-sm font-medium border-b border-[#E5DAC9]/60 cursor-pointer ${
-                route === item.id ? 'text-[#5C1022]' : 'text-[#665156]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => handleNav(isAuthenticated ? 'planner' : 'auth')}
-            className="mt-3 w-full py-2.5 bg-[#5C1022] text-white text-sm font-medium cursor-pointer"
-          >
-            {isAuthenticated ? 'Open Planner' : 'Sign In'}
-          </button>
-        </div>
-      )}
     </header>
   );
 };
