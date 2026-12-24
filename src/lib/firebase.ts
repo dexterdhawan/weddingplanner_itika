@@ -11,10 +11,8 @@ const app = initializeApp(firebaseConfig);
 export const db = initializeFirestore(
   app,
   {
-    experimentalForceLongPolling: true,
-    experimentalLongPollingOptions: {
-      timeoutSeconds: 20,
-    },
+    experimentalAutoDetectLongPolling: true,
+    ignoreUndefinedProperties: true,
   },
   firebaseConfig.firestoreDatabaseId,
 );
@@ -74,9 +72,25 @@ export function handleFirestoreError(
 }
 
 let connectionTested = false;
+let connectionListenerAttached = false;
 
 export async function testConnection(): Promise<void> {
   if (connectionTested) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (typeof window !== 'undefined' && !connectionListenerAttached) {
+      connectionListenerAttached = true;
+      window.addEventListener(
+        'online',
+        () => {
+          connectionListenerAttached = false;
+          void testConnection();
+        },
+        { once: true },
+      );
+    }
+    return;
+  }
+
   connectionTested = true;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -90,9 +104,21 @@ export async function testConnection(): Promise<void> {
       code === 'unavailable' ||
       (error instanceof Error && error.message.toLowerCase().includes('the client is offline'))
     ) {
+      connectionTested = false;
+      if (typeof window !== 'undefined' && !connectionListenerAttached) {
+        connectionListenerAttached = true;
+        window.addEventListener(
+          'online',
+          () => {
+            connectionListenerAttached = false;
+            void testConnection();
+          },
+          { once: true },
+        );
+      }
       console.warn('Firestore is temporarily unreachable; retrying automatically once connected.');
     }
   }
 }
 
-testConnection();
+void testConnection();
