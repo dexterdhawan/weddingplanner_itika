@@ -12,6 +12,9 @@ export const db = initializeFirestore(
   app,
   {
     experimentalAutoDetectLongPolling: true,
+    experimentalLongPollingOptions: {
+      timeoutSeconds: 15,
+    },
     ignoreUndefinedProperties: true,
   },
   firebaseConfig.firestoreDatabaseId,
@@ -120,5 +123,3 @@ export async function testConnection(): Promise<void> {
     }
   }
 }
-
-void testConnection();

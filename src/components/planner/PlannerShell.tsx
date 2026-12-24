@@ -137,8 +137,19 @@ export const PlannerShell: React.FC<PlannerShellProps> = ({
         setAdminBookings(allBk);
         setInquiries(allInq);
       }
-    } catch {
-      setLoadError('We could not load your wedding workspace from the cloud. Please retry.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : '';
+      if (
+        msg.includes('offline') ||
+        msg.includes('unavailable') ||
+        msg.includes('could not reach')
+      ) {
+        setLoadError(
+          'Unable to reach the cloud database right now. Check your internet connection or any VPN/ad-blocker/firewall blocking firestore.googleapis.com, then click Retry Loading.',
+        );
+      } else {
+        setLoadError('We could not load your wedding workspace from the cloud. Please retry.');
+      }
     } finally {
       setLoading(false);
     }

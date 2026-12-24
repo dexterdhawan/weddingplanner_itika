@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
-import { auth } from './lib/firebase';
+import { auth, testConnection } from './lib/firebase';
 import { BookingDraftPrefill, PageRoute } from './types';
 import { needsEmailVerification } from './utils/authHelpers';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -26,6 +26,9 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
+      if (nextUser) {
+        void testConnection();
+      }
     });
     return unsub;
   }, []);
