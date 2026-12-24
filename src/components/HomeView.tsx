@@ -36,10 +36,10 @@ const MOOD_OPTIONS: { id: LightingMood; label: string }[] = [
 ];
 
 const SAMPLE_BUDGET_SPLIT = [
-  { label: 'Catering & Dham', pct: 28, inr: '₹2,24,000', color: '#5C1022' },
-  { label: 'Tent & Marquee', pct: 22, inr: '₹1,76,000', color: '#8A1C35' },
-  { label: 'Mandap & Florals', pct: 19, inr: '₹1,52,000', color: '#B88A3B' },
-  { label: 'Lighting & Sound', pct: 14, inr: '₹1,12,000', color: '#D1AA63' },
+  { label: 'Catering & Dham', pct: 32, inr: '₹1,60,000', color: '#5C1022' },
+  { label: 'Tent & Marquee', pct: 21, inr: '₹1,04,000', color: '#8A1C35' },
+  { label: 'Mandap & Florals', pct: 13, inr: '₹65,000', color: '#B88A3B' },
+  { label: 'Lighting & Sound', pct: 9, inr: '₹45,000', color: '#D1AA63' },
 ];
 
 function useReveal<T extends HTMLElement>() {
@@ -181,6 +181,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <img
                       src={HERO_IMAGE}
                       alt="Sanam Light Tent House - Grand Wedding Pandal Setup in Kangra"
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-102"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/35 pointer-events-none" />
@@ -356,6 +357,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <img
                     src="/src/assets/images/real_mandap_decor.jpg"
                     alt="Authentic Carved Four-Pillar Mandap"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 text-[10px] font-medium bg-black/75 text-[#FAF7F2] backdrop-blur-xs">
@@ -444,7 +446,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div>
                     <p className="text-[11px] text-[#665156]">Expense Ledger</p>
                     <p className="font-mono tabular-nums text-base sm:text-lg font-medium text-[#5C1022] mt-1">
-                      ₹8,00,000
+                      ₹5,00,000
                     </p>
                     <p className="text-[11px] text-[#665156] mt-0.5">Sample target</p>
                   </div>
@@ -710,7 +712,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       src={item.image}
                       alt={item.title}
                       loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      referrerPolicy="no-referrer"
+                      className={`w-full h-full object-cover ${item.imagePosition || 'object-center'} transition-transform duration-700 group-hover:scale-105`}
                     />
                   ) : (
                     <CeremonyMotifCard

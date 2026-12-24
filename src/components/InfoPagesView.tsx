@@ -19,6 +19,7 @@ export const AboutView: React.FC<{ onNavigate: (route: PageRoute) => void }> = (
       <img
         src="/src/assets/images/real_entrance_himachal.jpg"
         alt="Sanam Light Tent House - Himachal Wedding Entrance Arch"
+        referrerPolicy="no-referrer"
         className="w-full h-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />

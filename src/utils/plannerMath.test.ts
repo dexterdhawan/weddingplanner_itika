@@ -82,10 +82,10 @@ test('canAssignGuestToTable enforces capacity limits and declines', () => {
 test('calculateBookingEstimate sums base, guest rate, and selected add-ons', () => {
   const pkg = WEDDING_PACKAGES.find((p) => p.id === 'gold-kangra');
   const estimate = calculateBookingEstimate(pkg, 300, ['floral-tunnel', 'silent-dg'], BOOKING_ADDONS);
-  assert.equal(estimate.baseInr, 165000);
-  assert.equal(estimate.guestChargeInr, 300 * 260);
-  assert.equal(estimate.addOnsInr, 28000 + 18000);
-  assert.equal(estimate.totalInr, 165000 + 78000 + 46000);
+  assert.equal(estimate.baseInr, 65000);
+  assert.equal(estimate.guestChargeInr, 300 * 130);
+  assert.equal(estimate.addOnsInr, 12000 + 8000);
+  assert.equal(estimate.totalInr, 65000 + 39000 + 20000);
   assert.equal(estimate.advanceSuggestedInr, Math.round(estimate.totalInr * 0.25));
 });
 

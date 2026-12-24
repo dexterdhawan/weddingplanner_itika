@@ -186,6 +186,7 @@ export interface GalleryItem {
   location: string;
   estimateInr: number;
   image?: string;
+  imagePosition?: string;
   palette: string[];
   description: string;
   packageId: string;

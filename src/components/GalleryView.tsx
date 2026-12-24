@@ -74,7 +74,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ onStartBooking }) => {
                     src={item.image}
                     alt={item.title}
                     loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                    className={`w-full h-full object-cover ${item.imagePosition || 'object-center'} transition-transform duration-500 group-hover:scale-105`}
                   />
                 ) : (
                   <CeremonyMotifCard
@@ -159,7 +160,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ onStartBooking }) => {
                 <img
                   src={selected.image}
                   alt={selected.title}
-                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                  className={`w-full h-full object-cover ${selected.imagePosition || 'object-center'}`}
                 />
               ) : (
                 <CeremonyMotifCard category={selected.category} palette={selected.palette} />

@@ -59,7 +59,7 @@ export const AiStudioPanel: React.FC<AiStudioPanelProps> = ({
   // Package form
   const [pEvent, setPEvent] = useState('Full Wedding');
   const [pGuests, setPGuests] = useState(defaultGuests || 300);
-  const [pBudget, setPBudget] = useState(250000);
+  const [pBudget, setPBudget] = useState(115000);
   const [pVenue, setPVenue] = useState('Outdoor Lawn');
   const [pDays, setPDays] = useState(2);
   const [pPriorities, setPPriorities] = useState('Waterproof tent, chandelier lighting, royal mandap');

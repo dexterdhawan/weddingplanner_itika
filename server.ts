@@ -47,18 +47,18 @@ function handleApiError(res: Response, err: unknown): void {
 
 const SANAM_PACKAGES_CONTEXT = `
 Available Sanam Light Tent House Packages (Jandpur, District Kangra, HP 176081):
-1. id: "silver-shagun" | name: "Silver Shagun" | baseInr: 85000 | perGuestInr: 180 | idealGuests: "100–250" | includes: Pleated waterproof pandal tent, basic warm fairy lights, floral entrance arch, standard stage backdrop, guest chairs with ivory covers, 2-hour sound setup.
-2. id: "gold-kangra" | name: "Gold Kangra Heritage" | baseInr: 165000 | perGuestInr: 260 | idealGuests: "200–450" | includes: Ivory & maroon draped marquee tent, chandelier lighting & canopy fairy strings, custom rose & marigold mandap, grand entry gate with brass bells, draped banquet dining zone, DJ & sound lights.
-3. id: "royal-dhauladhar" | name: "Royal Dhauladhar Grand" | baseInr: 295000 | perGuestInr: 380 | idealGuests: "300–700" | includes: Luxury German hanger / royal velvet pavilion, crystal chandeliers + architectural uplighting, carved royal mandap with fresh florals, haldi/mehndi marigold lounge setup, VIP family seating lounge, full baraat & reception lighting, generator backup.
-4. id: "palace-exclusive" | name: "Palace Exclusive Suite" | baseInr: 450000 | perGuestInr: 520 | idealGuests: "400–1200" | includes: Multi-day full wedding tent & lighting production across Haldi, Mehndi, Pheras, and Reception, bespoke theme drapery, designer floral tunnel, ceiling floral installations, candlelit banquet dining, dedicated on-site production supervisor and dual silent generators.
+1. id: "silver-shagun" | name: "Silver Shagun" | baseInr: 35000 | perGuestInr: 90 | idealGuests: "100–250" | includes: Pleated waterproof pandal tent, basic warm fairy lights, floral entrance arch, standard stage backdrop, guest chairs with ivory covers, 2-hour sound setup.
+2. id: "gold-kangra" | name: "Gold Kangra Heritage" | baseInr: 65000 | perGuestInr: 130 | idealGuests: "200–450" | includes: Ivory & maroon draped marquee tent, chandelier lighting & canopy fairy strings, custom rose & marigold mandap, grand entry gate with brass bells, draped banquet dining zone, DJ & sound lights.
+3. id: "royal-dhauladhar" | name: "Royal Dhauladhar Grand" | baseInr: 115000 | perGuestInr: 175 | idealGuests: "300–700" | includes: Luxury German hanger / royal velvet pavilion, crystal chandeliers + architectural uplighting, carved royal mandap with fresh florals, haldi/mehndi marigold lounge setup, VIP family seating lounge, full baraat & reception lighting, generator backup.
+4. id: "palace-exclusive" | name: "Palace Exclusive Suite" | baseInr: 185000 | perGuestInr: 240 | idealGuests: "400–1200" | includes: Multi-day full wedding tent & lighting production across Haldi, Mehndi, Pheras, and Reception, bespoke theme drapery, designer floral tunnel, ceiling floral installations, candlelit banquet dining, dedicated on-site production supervisor and dual silent generators.
 
 Available Add-Ons:
-- id: "floral-tunnel" | label: "Fresh Floral Entrance Tunnel" | priceInr: 28000
-- id: "fairy-canopy" | label: "Full-Lawn Fairy Light Canopy" | priceInr: 35000
-- id: "haldi-decor" | label: "Marigold Haldi & Mehndi Courtyard" | priceInr: 32000
-- id: "dj-lighting" | label: "DJ Console & Truss Lighting" | priceInr: 24000
-- id: "silent-dg" | label: "Silent Generator Backup (24 hrs)" | priceInr: 18000
-- id: "vip-lounge" | label: "Royal Velvet VIP Family Lounge" | priceInr: 26000
+- id: "floral-tunnel" | label: "Fresh Floral Entrance Tunnel" | priceInr: 12000
+- id: "fairy-canopy" | label: "Full-Lawn Fairy Light Canopy" | priceInr: 15000
+- id: "haldi-decor" | label: "Marigold Haldi & Mehndi Courtyard" | priceInr: 14000
+- id: "dj-lighting" | label: "DJ Console & Truss Lighting" | priceInr: 10000
+- id: "silent-dg" | label: "Silent Generator Backup (24 hrs)" | priceInr: 8000
+- id: "vip-lounge" | label: "Royal Velvet VIP Family Lounge" | priceInr: 11000
 `;
 
 async function startServer() {
@@ -259,8 +259,8 @@ async function startServer() {
         res.status(400).json({ error: 'Guest count must be between 20 and 5,000.' });
         return;
       }
-      if (!Number.isFinite(budget) || budget < 50000 || budget > 50000000) {
-        res.status(400).json({ error: 'Tent & decor budget must be between ₹50,000 and ₹5,00,00,000.' });
+      if (!Number.isFinite(budget) || budget < 20000 || budget > 50000000) {
+        res.status(400).json({ error: 'Tent & decor budget must be between ₹20,000 and ₹5,00,00,000.' });
         return;
       }
 
