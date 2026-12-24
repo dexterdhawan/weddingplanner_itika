@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer wedding profile and planning configuration.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "partnerOne": { "type": "string", "maxLength": 80 },
+        "partnerTwo": { "type": "string", "maxLength": 80 },
+        "weddingDate": { "type": "string", "maxLength": 32 },
+        "venueTown": { "type": "string", "maxLength": 120 },
+        "totalBudgetInr": { "type": "number" },
+        "expectedGuests": { "type": "number" },
+        "ceremonyCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "totalBudgetInr", "expectedGuests", "ceremonyCount", "createdAt", "updatedAt"]
+    },
+    "ExpenseItem": {
+      "title": "ExpenseItem",
+      "description": "Single wedding budget category or expense item in INR.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Tent & Canopy", "Lighting & Sound", "Mandap & Stage", "Catering", "Photography", "Floral Decor", "Attire & Jewellery", "Music & Band", "Miscellaneous"] },
+        "plannedInr": { "type": "number" },
+        "actualInr": { "type": "number" },
+        "status": { "type": "string", "enum": ["Planned", "Advance Paid", "Settled"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "plannedInr", "actualInr", "status", "createdAt", "updatedAt"]
+    },
+    "GuestRecord": {
+      "title": "GuestRecord",
+      "description": "Wedding guest RSVP, meal preference, and seating assignment record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "side": { "type": "string", "enum": ["Bride", "Groom", "Mutual"] },
+        "phone": { "type": "string", "maxLength": 20 },
+        "rsvp": { "type": "string", "enum": ["Confirmed", "Pending", "Declined"] },
+        "meal": { "type": "string", "enum": ["Veg", "Non-Veg", "Jain"] },
+        "partySize": { "type": "number" },
+        "tableId": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "side", "rsvp", "meal", "partySize", "createdAt", "updatedAt"]
+    },
+    "VendorRecord": {
+      "title": "VendorRecord",
+      "description": "Wedding vendor coordination, quote, advance, and status record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Tent & Light", "Catering", "Photography", "Mehndi Artist", "DJ & Band", "Pandit", "Florist", "Transport"] },
+        "contactPerson": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "quotedInr": { "type": "number" },
+        "advanceInr": { "type": "number" },
+        "status": { "type": "string", "enum": ["Shortlisted", "Contacted", "Booked", "Paid"] },
+        "eventDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "category", "quotedInr", "advanceInr", "status", "createdAt", "updatedAt"]
+    },
+    "SeatingTable": {
+      "title": "SeatingTable",
+      "description": "Interactive seating chart floor plan table.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "shape": { "type": "string", "enum": ["Round", "Rectangle", "Stage"] },
+        "capacity": { "type": "number" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "label", "shape", "capacity", "x", "y", "createdAt", "updatedAt"]
+    },
+    "SavedIdea": {
+      "title": "SavedIdea",
+      "description": "Saved AI wedding decoration, budget prediction, or package recommendation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ideaType": { "type": "string", "enum": ["Decoration", "Budget", "Package"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "estimatedInr": { "type": "number" },
+        "paletteHex": { "type": "array" },
+        "details": { "type": "string", "maxLength": 2400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ideaType", "title", "summary", "estimatedInr", "createdAt"]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Customer smart booking request for Sanam Light Tent House.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "email": { "type": "string", "maxLength": 160 },
+        "eventType": { "type": "string", "enum": ["Full Wedding", "Reception", "Mandap & Pheras", "Haldi & Mehndi", "Ring Ceremony"] },
+        "eventDate": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "venue": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "guestCount": { "type": "number" },
+        "packageId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "packageName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "addOnIds": { "type": "array" },
+        "estimatedInr": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Completed", "Cancelled"] },
+        "customerNotes": { "type": "string", "maxLength": 600 },
+        "adminNotes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "customerName", "phone", "eventType", "eventDate", "venue", "guestCount", "packageId", "packageName", "addOnIds", "estimatedInr", "status", "createdAt", "updatedAt"]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Public contact form message submitted to Sanam Light Tent House.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "email": { "type": "string", "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["New", "Replied", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "subject", "message", "status", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer wedding profile."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseItem" },
+      "description": "Customer budget line items in INR."
+    },
+    "/users/{userId}/guests/{guestId}": {
+      "schema": { "$ref": "#/entities/GuestRecord" },
+      "description": "Customer wedding guest list and RSVP records."
+    },
+    "/users/{userId}/vendors/{vendorId}": {
+      "schema": { "$ref": "#/entities/VendorRecord" },
+      "description": "Customer wedding vendor coordination records."
+    },
+    "/users/{userId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/SeatingTable" },
+      "description": "Customer interactive seating chart tables."
+    },
+    "/users/{userId}/savedIdeas/{ideaId}": {
+      "schema": { "$ref": "#/entities/SavedIdea" },
+      "description": "Saved AI recommendations for the customer."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRecord" },
+      "description": "Smart booking submissions readable by owner or admin."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Contact form inquiries writable by visitors and readable by admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role documents."
+    }
+  }
+}

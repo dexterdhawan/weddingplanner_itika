@@ -1,0 +1,317 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email == 'erenyenger11@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'totalBudgetInr', 'expectedGuests', 'ceremonyCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'partnerOne', 'partnerTwo', 'weddingDate', 'venueTown', 'totalBudgetInr', 'expectedGuests', 'ceremonyCount', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && isOptString(data, 'partnerOne', 80)
+        && isOptString(data, 'partnerTwo', 80)
+        && isOptString(data, 'weddingDate', 32)
+        && isOptString(data, 'venueTown', 120)
+        && isNonNegNumber(data.totalBudgetInr, 500000000)
+        && isNonNegNumber(data.expectedGuests, 10000)
+        && isNonNegNumber(data.ceremonyCount, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'plannedInr', 'actualInr', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'category', 'plannedInr', 'actualInr', 'status', 'dueDate', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['Tent & Canopy', 'Lighting & Sound', 'Mandap & Stage', 'Catering', 'Photography', 'Floral Decor', 'Attire & Jewellery', 'Music & Band', 'Miscellaneous']
+        && isNonNegNumber(data.plannedInr, 200000000)
+        && isNonNegNumber(data.actualInr, 200000000)
+        && data.status in ['Planned', 'Advance Paid', 'Settled']
+        && isOptString(data, 'dueDate', 32)
+        && isOptString(data, 'notes', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuest(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'side', 'rsvp', 'meal', 'partySize', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'side', 'phone', 'rsvp', 'meal', 'partySize', 'tableId', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.side in ['Bride', 'Groom', 'Mutual']
+        && isOptString(data, 'phone', 20)
+        && data.rsvp in ['Confirmed', 'Pending', 'Declined']
+        && data.meal in ['Veg', 'Non-Veg', 'Jain']
+        && (data.partySize is int || data.partySize is float) && data.partySize >= 1 && data.partySize <= 20
+        && isOptString(data, 'tableId', 64)
+        && isOptString(data, 'notes', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVendor(data, userId) {
+      return data.keys().hasAll(['ownerId', 'businessName', 'category', 'quotedInr', 'advanceInr', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'businessName', 'category', 'contactPerson', 'phone', 'quotedInr', 'advanceInr', 'status', 'eventDate', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120
+        && data.category in ['Tent & Light', 'Catering', 'Photography', 'Mehndi Artist', 'DJ & Band', 'Pandit', 'Florist', 'Transport']
+        && isOptString(data, 'contactPerson', 100)
+        && isOptString(data, 'phone', 20)
+        && isNonNegNumber(data.quotedInr, 200000000)
+        && isNonNegNumber(data.advanceInr, 200000000)
+        && data.status in ['Shortlisted', 'Contacted', 'Booked', 'Paid']
+        && isOptString(data, 'eventDate', 32)
+        && isOptString(data, 'notes', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTable(data, userId) {
+      return data.keys().hasAll(['ownerId', 'label', 'shape', 'capacity', 'x', 'y', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'label', 'shape', 'capacity', 'x', 'y', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 40
+        && data.shape in ['Round', 'Rectangle', 'Stage']
+        && (data.capacity is int || data.capacity is float) && data.capacity >= 2 && data.capacity <= 30
+        && isNonNegNumber(data.x, 2000)
+        && isNonNegNumber(data.y, 1600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedIdea(data, userId) {
+      return data.keys().hasAll(['ownerId', 'ideaType', 'title', 'summary', 'estimatedInr', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'ideaType', 'title', 'summary', 'estimatedInr', 'paletteHex', 'details', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.ideaType in ['Decoration', 'Budget', 'Package']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200
+        && isNonNegNumber(data.estimatedInr, 500000000)
+        && (!('paletteHex' in data) || (data.paletteHex is list && data.paletteHex.size() <= 8 && (data.paletteHex.size() == 0 || data.paletteHex[0] is string)))
+        && isOptString(data, 'details', 2400)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['referenceCode', 'customerName', 'phone', 'eventType', 'eventDate', 'venue', 'guestCount', 'packageId', 'packageName', 'addOnIds', 'estimatedInr', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['referenceCode', 'userId', 'customerName', 'phone', 'email', 'eventType', 'eventDate', 'venue', 'guestCount', 'packageId', 'packageName', 'addOnIds', 'estimatedInr', 'status', 'customerNotes', 'adminNotes', 'createdAt', 'updatedAt'])
+        && data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 32 && data.referenceCode.matches('^[A-Z0-9\\-]+$')
+        && isOptString(data, 'userId', 128)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15
+        && isOptString(data, 'email', 160)
+        && data.eventType in ['Full Wedding', 'Reception', 'Mandap & Pheras', 'Haldi & Mehndi', 'Ring Ceremony']
+        && data.eventDate is string && data.eventDate.size() >= 8 && data.eventDate.size() <= 32
+        && data.venue is string && data.venue.size() >= 3 && data.venue.size() <= 200
+        && (data.guestCount is int || data.guestCount is float) && data.guestCount >= 20 && data.guestCount <= 5000
+        && data.packageId is string && data.packageId.size() >= 2 && data.packageId.size() <= 64
+        && data.packageName is string && data.packageName.size() >= 2 && data.packageName.size() <= 100
+        && data.addOnIds is list && data.addOnIds.size() <= 12 && (data.addOnIds.size() == 0 || data.addOnIds[0] is string)
+        && isNonNegNumber(data.estimatedInr, 500000000)
+        && data.status in ['Pending', 'Confirmed', 'Completed', 'Cancelled']
+        && isOptString(data, 'customerNotes', 600)
+        && isOptString(data, 'adminNotes', 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'phone', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'phone', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15
+        && isOptString(data, 'email', 160)
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1200
+        && data.status in ['New', 'Replied', 'Closed']
+        && data.createdAt is timestamp;
+    }
+
+    // Trusted admin marker collection
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private customer wedding profile & subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'partnerOne', 'partnerTwo', 'weddingDate', 'venueTown', 'totalBudgetInr', 'expectedGuests', 'ceremonyCount', 'updatedAt']);
+      allow delete: if false;
+
+      match /expenses/{expenseId} {
+        allow get: if isValidId(userId) && isValidId(expenseId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(expenseId) && isOwner(userId)
+          && isValidExpense(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(expenseId) && isOwner(userId)
+          && isValidExpense(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'plannedInr', 'actualInr', 'status', 'dueDate', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(expenseId) && isOwner(userId);
+      }
+
+      match /guests/{guestId} {
+        allow get: if isValidId(userId) && isValidId(guestId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(guestId) && isOwner(userId)
+          && isValidGuest(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(guestId) && isOwner(userId)
+          && isValidGuest(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'side', 'phone', 'rsvp', 'meal', 'partySize', 'tableId', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(guestId) && isOwner(userId);
+      }
+
+      match /vendors/{vendorId} {
+        allow get: if isValidId(userId) && isValidId(vendorId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(vendorId) && isOwner(userId)
+          && isValidVendor(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(vendorId) && isOwner(userId)
+          && isValidVendor(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'category', 'contactPerson', 'phone', 'quotedInr', 'advanceInr', 'status', 'eventDate', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(vendorId) && isOwner(userId);
+      }
+
+      match /tables/{tableId} {
+        allow get: if isValidId(userId) && isValidId(tableId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(tableId) && isOwner(userId)
+          && isValidTable(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(tableId) && isOwner(userId)
+          && isValidTable(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'shape', 'capacity', 'x', 'y', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(tableId) && isOwner(userId);
+      }
+
+      match /savedIdeas/{ideaId} {
+        allow get: if isValidId(userId) && isValidId(ideaId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(ideaId) && isOwner(userId)
+          && isValidSavedIdea(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(ideaId) && isOwner(userId);
+      }
+    }
+
+    // Smart bookings: customer creates Pending; owner reads own; admin manages all
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().status == 'Pending'
+        && incoming().adminNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (!('userId' in incoming()) || incoming().userId == '')
+          || (isSignedIn() && incoming().userId == request.auth.uid)
+        );
+      allow update: if isValidId(bookingId) && isSignedIn() && isValidBooking(incoming())
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']))
+          || (
+            existing().userId == request.auth.uid
+            && existing().status == 'Pending'
+            && incoming().status == 'Cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Contact form inquiries: public create; admin read/manage
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'New'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(inquiryId) && isAdmin()
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Sanam Light Tent House",
+  "description": "Wedding planner, AI decoration and budget studio, interactive seating chart, and smart booking platform for Sanam Light Tent House in Jandpur, Kangra, Himachal Pradesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
