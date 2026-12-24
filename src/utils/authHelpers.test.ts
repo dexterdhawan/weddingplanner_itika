@@ -115,4 +115,12 @@ test('mapAuthErrorMessage translates key Firebase Auth codes', () => {
     mapAuthErrorMessage({ code: 'auth/too-many-requests' }),
     /wait a minute/i,
   );
+  assert.match(
+    mapAuthErrorMessage({ code: 'auth/unauthorized-domain' }),
+    /Authorized domains/i,
+  );
+  assert.match(
+    mapAuthErrorMessage(Object.assign(new Error('Something failed'), { code: 'auth/internal-error' })),
+    /auth\/internal-error/i,
+  );
 });

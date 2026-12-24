@@ -37,17 +37,11 @@ export const SmartBookingView: React.FC<SmartBookingViewProps> = ({
   onNavigate,
   onNotify,
 }) => {
-  const defaultDate = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 45);
-    return d.toISOString().slice(0, 10);
-  }, []);
-
   const [customerName, setCustomerName] = useState(userName || '');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(userEmail || '');
   const [eventType, setEventType] = useState<EventType>(prefill?.eventType || 'Full Wedding');
-  const [eventDate, setEventDate] = useState(defaultDate);
+  const [eventDate, setEventDate] = useState('');
   const [venue, setVenue] = useState('');
   const [guestCount, setGuestCount] = useState(prefill?.guestCount || 300);
   const [packageId, setPackageId] = useState(prefill?.packageId || 'gold-kangra');

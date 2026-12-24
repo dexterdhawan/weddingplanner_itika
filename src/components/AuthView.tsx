@@ -47,6 +47,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
+  const [lastSentAt, setLastSentAt] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
 
   useEffect(() => {
@@ -131,18 +132,37 @@ export const AuthView: React.FC<AuthViewProps> = ({
     try {
       if (mode === 'signup') {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await updateProfile(cred.user, { displayName: fullName.trim() });
-        await sendEmailVerification(cred.user);
+        try {
+          await updateProfile(cred.user, { displayName: fullName.trim() });
+        } catch {
+          // Do not block email verification if updating displayName fails.
+        }
         setPendingVerifyEmail(cred.user.email || email.trim());
-        setCooldownSec(30);
-        setNotice('Verification email sent! Please verify your email before continuing.');
-        onNotify?.('Verification email sent to your inbox.');
+        try {
+          auth.languageCode = 'en';
+          await sendEmailVerification(cred.user);
+          setLastSentAt(
+            new Date().toLocaleTimeString('en-IN', {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          );
+          setCooldownSec(30);
+          setNotice(
+            'Verification email request accepted by Firebase. Check your Inbox, Spam/Junk, and Promotions tabs for noreply@giga-genre-mtpdm.firebaseapp.com.',
+          );
+          onNotify?.('Verification email sent.');
+        } catch (verifyErr) {
+          setError(
+            `Account created, but Firebase could not send the verification email: ${mapAuthErrorMessage(verifyErr)}`,
+          );
+        }
       } else {
         const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
         if (needsEmailVerification(cred.user)) {
           setPendingVerifyEmail(cred.user.email || email.trim());
           setNotice(
-            'Your email is not verified yet. Open the verification link we sent, or click Resend below.',
+            'This account is not verified yet. If you did not receive the link earlier, click "Resend Verification Email" below.',
           );
           return;
         }
@@ -194,9 +214,18 @@ export const AuthView: React.FC<AuthViewProps> = ({
     }
     setBusy(true);
     try {
+      auth.languageCode = 'en';
       await sendEmailVerification(current);
+      setLastSentAt(
+        new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      );
       setCooldownSec(30);
-      setNotice(`A fresh verification link was sent to ${current.email || verifyTargetEmail}.`);
+      setNotice(
+        `Firebase accepted a new verification email for ${current.email || verifyTargetEmail}. Check Inbox, Spam/Junk, and Promotions for noreply@giga-genre-mtpdm.firebaseapp.com.`,
+      );
       onNotify?.('Verification email resent.');
     } catch (err) {
       setError(mapAuthErrorMessage(err));
@@ -253,10 +282,16 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   Verify your email address
                 </h2>
                 <p className="text-sm text-[#665156] mt-2 leading-relaxed">
-                  We sent a verification link to{' '}
-                  <span className="font-semibold text-[#241418]">{verifyTargetEmail}</span>.
-                  Open your inbox (and check Spam/Junk), click the link to confirm your email, and then continue below.
+                  We ask Firebase to send a verification link to{' '}
+                  <span className="font-semibold text-[#241418]">{verifyTargetEmail}</span>{' '}
+                  from <span className="font-mono text-xs text-[#241418]">noreply@giga-genre-mtpdm.firebaseapp.com</span>.
+                  Check your <strong>Inbox, Spam/Junk, and Promotions</strong> tabs, click the link, and press continue below.
                 </p>
+                {lastSentAt && (
+                  <p className="text-xs text-[#665156] mt-2">
+                    Last send request accepted at <span className="font-mono">{lastSentAt}</span>.
+                  </p>
+                )}
               </div>
 
               {notice && (

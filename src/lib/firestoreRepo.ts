@@ -69,17 +69,13 @@ export async function ensureUserProfile(
       };
     }
 
-    const defaultDate = new Date();
-    defaultDate.setDate(defaultDate.getDate() + 120);
-    const defaultDateStr = defaultDate.toISOString().slice(0, 10);
-
     const payload = {
       uid,
       displayName: (displayName || email.split('@')[0] || 'Guest Couple').slice(0, 100),
       email: email.slice(0, 160),
       partnerOne: '',
       partnerTwo: '',
-      weddingDate: defaultDateStr,
+      weddingDate: '',
       venueTown: 'Palampur, Kangra HP',
       totalBudgetInr: 800000,
       expectedGuests: 300,

@@ -111,7 +111,7 @@ export const OverviewPanel: React.FC<OverviewPanelProps> = ({
             ].map((slot) => (
               <div key={slot.label} className="bg-white/10 border border-white/20 px-3 sm:px-5 py-3">
                 <div className="font-mono tabular-nums text-2xl sm:text-3xl font-medium">
-                  {String(slot.value).padStart(2, '0')}
+                  {countdown.isValid ? String(slot.value).padStart(2, '0') : '--'}
                 </div>
                 <div className="text-xs text-[#E9D9B7] mt-0.5">{slot.label}</div>
               </div>
@@ -121,14 +121,18 @@ export const OverviewPanel: React.FC<OverviewPanelProps> = ({
 
         <div className="mt-6 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-[#E9D9B7]">
-            {countdown.isPast ? 'Celebration date reached — congratulations!' : 'Live countdown updated every second'}
+            {!countdown.isValid
+              ? 'No ceremony date set yet — choose your own date to start the countdown'
+              : countdown.isPast
+                ? 'Celebration date reached — congratulations!'
+                : 'Live countdown updated every second'}
           </span>
           <button
             type="button"
             onClick={() => setEditing((v) => !v)}
             className="text-xs font-medium text-white border border-white/35 px-4 py-1.5 hover:bg-white/10 cursor-pointer"
           >
-            {editing ? 'Cancel' : 'Edit Wedding Details'}
+            {editing ? 'Cancel' : profile.weddingDate ? 'Edit Wedding Details' : 'Set Wedding Date'}
           </button>
         </div>
 
@@ -157,7 +161,18 @@ export const OverviewPanel: React.FC<OverviewPanelProps> = ({
               />
             </div>
             <div>
-              <label htmlFor="ov-date" className="block text-xs text-[#E9D9B7] mb-1">Wedding Date</label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="ov-date" className="block text-xs text-[#E9D9B7]">Wedding Date</label>
+                {weddingDate && (
+                  <button
+                    type="button"
+                    onClick={() => setWeddingDate('')}
+                    className="text-[11px] text-[#E9D9B7]/85 underline hover:text-white cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
               <input
                 id="ov-date"
                 type="date"

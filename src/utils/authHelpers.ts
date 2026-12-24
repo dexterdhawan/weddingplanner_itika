@@ -72,6 +72,15 @@ export function mapAuthErrorMessage(err: unknown): string {
   if (code === 'auth/weak-password') {
     return 'Please choose a stronger password (at least 6 characters).';
   }
+  if (code === 'auth/unauthorized-domain') {
+    return 'This app domain is not yet authorized in Firebase Console. Open Firebase Console → Authentication → Settings → Authorized domains and add your current app URL.';
+  }
+  if (code === 'auth/missing-continue-uri' || code === 'auth/invalid-continue-uri') {
+    return 'The verification link URL is not configured properly in Firebase Authentication settings.';
+  }
+  if (code === 'auth/quota-exceeded') {
+    return 'Firebase email quota has been reached temporarily. Please wait and try again later.';
+  }
   if (code === 'auth/too-many-requests') {
     return 'Too many attempts. Please wait a minute before trying again.';
   }
@@ -83,6 +92,11 @@ export function mapAuthErrorMessage(err: unknown): string {
   }
   if (code === 'auth/popup-blocked') {
     return 'Pop-up was blocked by your browser. Please allow pop-ups or use Email & Password.';
+  }
+  if (code) {
+    return err instanceof Error
+      ? `${err.message} (${code})`
+      : `Authentication error (${code}).`;
   }
   return err instanceof Error ? err.message : 'Unable to complete authentication right now.';
 }
